@@ -1,0 +1,52 @@
+services:
+    evaluation.admin:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        image: ${DOCKER_REGISTRY-}evaluation.admin
+        container_name: Evaluation.Admin
+        restart: unless-stopped
+        tty: true
+        working_dir: /var/www/html
+        volumes:
+            - ./src:/var/www/html
+            - ./src/storage/:/var/www/html/storage
+        networks:
+            - evaluation-network
+
+    evaluation.webserver:
+        image: nginx
+        container_name: Evaluation.WebServer
+        restart: unless-stopped
+        tty: true
+        ports:
+            - "8002:8080"
+        volumes:
+            - ./src:/var/www/html
+            - ./nginx/evaluation.conf:/etc/nginx/conf.d/default.conf
+        networks:
+            - evaluation-network
+
+    evaluation.database:
+        image: postgis/postgis:latest
+        container_name: Evaluation.WebDatabase
+        restart: unless-stopped
+        tty: true
+        environment:
+            - POSTGRES_DB=evaluation
+            - POSTGRES_USER=evaluation
+            - POSTGRES_PASSWORD=whoami
+            - POSTGRES_ROOT_PASSWORD=whoami
+        volumes:
+            - dbdata:/var/lib/postgresql/data
+        ports:
+            - "8834:5432"
+        networks:
+            - evaluation-network
+
+networks:
+    evaluation-network:
+        driver: bridge
+
+volumes:
+    dbdata:
